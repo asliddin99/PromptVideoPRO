@@ -21,23 +21,32 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Unzip Android project
+      - name: Prepare Android project
         run: |
           mkdir -p source
           unzip -q PromptVideoAndroid_v5_mobile_build.zip -d source
+          echo "Project files:"
+          find source -maxdepth 5 -type f | head -100
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Build APK
         run: |
-          GRADLEW=$(find source -type f -name gradlew | head -n 1)
+          SETTINGS_FILE=$(find source -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
 
-          if [ -z "$GRADLEW" ]; then
-            echo "Gradle wrapper not found"
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: Gradle project not found"
             exit 1
           fi
 
-          cd "$(dirname "$GRADLEW")"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+
+          echo "Building project in: $PROJECT_DIR"
+
+          gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -45,4 +54,3 @@ jobs:
           name: PromptVideoPRO-APK
           path: source/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          

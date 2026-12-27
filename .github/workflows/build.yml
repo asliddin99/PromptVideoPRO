@@ -1,3 +1,4 @@
+
 name: Build PromptVideoPRO APK
 
 on:
@@ -23,15 +24,17 @@ jobs:
       - name: Unzip Android project
         run: |
           mkdir -p source
-          unzip -o PromptVideoAndroid_v5_mobile_build.zip -d source
+          unzip -q PromptVideoAndroid_v5_mobile_build.zip -d source
 
       - name: Build APK
         run: |
-          GRADLEW=$(find source -name gradlew -type f | head -n 1)
+          GRADLEW=$(find source -type f -name gradlew | head -n 1)
+
           if [ -z "$GRADLEW" ]; then
             echo "Gradle wrapper not found"
             exit 1
           fi
+
           cd "$(dirname "$GRADLEW")"
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -40,4 +43,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PromptVideoPRO-APK
-          path: source/**/*.apk
+          path: source/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          
